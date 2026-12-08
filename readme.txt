@@ -5,7 +5,7 @@ Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -77,7 +77,7 @@ The subscribers table and the plugin's options are removed permanently. Deactiva
 
 = How fast are emails sent? =
 
-Emails go out in batches every five minutes through WP-Cron, or immediately from the Send queued emails now button. On low-traffic sites, trigger WP-Cron with a real server cron job.
+Emails go out in batches through WP-Cron: the first about 30 seconds after a restock, then about one batch a minute, or immediately from the Send queued emails now button. On low-traffic sites, trigger WP-Cron with a real server cron job.
 
 = Does it work with variable products? =
 
@@ -109,10 +109,17 @@ The subscriber's currency is saved at signup and the price in the email is shown
 
 == Changelog ==
 
+= 1.0.1 =
+* Fixed: two overlapping send runs could email the same subscriber twice. Each subscriber is now reserved before sending.
+* Fixed: the first batch after a restock and the follow-up batches waited for the five-minute schedule. They are now scheduled after about 30 and 60 seconds.
+
 = 1.0.0 =
 * First release.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Fixes possible duplicate emails and slow batch scheduling.
 
 = 1.0.0 =
 First release.

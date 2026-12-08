@@ -12,9 +12,9 @@ defined( 'ABSPATH' ) || exit;
 
 class BISNL_DB {
 
-	const DB_VERSION = '3';
+	const DB_VERSION = '4';
 
-	const STATUSES = array( 'waiting', 'queued', 'sent', 'failed', 'unsubscribed' );
+	const STATUSES = array( 'waiting', 'queued', 'sending', 'sent', 'failed', 'unsubscribed' );
 
 	public static function table() {
 		global $wpdb;
@@ -43,6 +43,7 @@ class BISNL_DB {
 				last_error text NULL,
 				created_at datetime NOT NULL,
 				notified_at datetime NULL,
+				claimed_at datetime NULL,
 				PRIMARY KEY  (id),
 				UNIQUE KEY subscription (email,product_id,variation_id),
 				KEY token (token),
@@ -73,7 +74,7 @@ class BISNL_DB {
 			$wpdb->prepare( "SELECT id, status FROM {$table} WHERE email = %s AND product_id = %d AND variation_id = %d", $email, $product_id, $variation_id ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		);
 
-		if ( $row && in_array( $row->status, array( 'waiting', 'queued' ), true ) ) {
+		if ( $row && in_array( $row->status, array( 'waiting', 'queued', 'sending' ), true ) ) {
 			return 'exists';
 		}
 
@@ -130,6 +131,57 @@ class BISNL_DB {
 	public static function update_status( $id, $status, $extra = array() ) {
 		global $wpdb;
 		return $wpdb->update( self::table(), array_merge( array( 'status' => $status ), $extra ), array( 'id' => (int) $id ) );
+	}
+
+	/**
+	 * Reserve a queued row for this sender. The single UPDATE is atomic, so when two runs
+	 * overlap only one of them gets the row.
+	 *
+	 * @return bool True when this run owns the row.
+	 */
+	public static function claim( $id ) {
+		global $wpdb;
+		$table = self::table();
+		return 1 === $wpdb->query(
+			$wpdb->prepare( "UPDATE {$table} SET status = 'sending', claimed_at = %s WHERE id = %d AND status = 'queued'", current_time( 'mysql', true ), $id ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		);
+	}
+
+	/**
+	 * Record the outcome of a claimed row. Does nothing if the row left 'sending' meanwhile,
+	 * for example because the customer unsubscribed while the email was going out.
+	 */
+	public static function finish( $id, $status, $extra = array() ) {
+		global $wpdb;
+		return $wpdb->update(
+			self::table(),
+			array_merge( array( 'status' => $status ), $extra ),
+			array(
+				'id'     => (int) $id,
+				'status' => 'sending',
+			)
+		);
+	}
+
+	/**
+	 * Recover rows left in 'sending' by a run that died (fatal error, timeout). Each recovery
+	 * counts as an attempt, so a row that keeps crashing the sender ends up as failed.
+	 *
+	 * @param int $max_tries Attempts after which the row is marked failed.
+	 * @param int $age       Seconds before a claim is treated as abandoned.
+	 */
+	public static function release_stale( $max_tries, $age ) {
+		global $wpdb;
+		$table = self::table();
+		$wpdb->query(
+			$wpdb->prepare(
+				// MySQL assigns left to right, so the status test sees the new attempts value.
+				"UPDATE {$table} SET attempts = attempts + 1, status = IF( attempts >= %d, 'failed', 'queued' ), last_error = %s WHERE status = 'sending' AND claimed_at < %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$max_tries,
+				__( 'Sending was interrupted.', 'back-in-stock-notifier-lite-for-woocommerce' ),
+				gmdate( 'Y-m-d H:i:s', time() - $age )
+			)
+		);
 	}
 
 	/**

@@ -16,3 +16,4 @@ delete_option( 'bisnl_settings' );
 delete_option( 'bisnl_db_version' );
 delete_option( 'bisnl_i18n_hash' );
 wp_clear_scheduled_hook( 'bisnl_process_queue' );
+wp_clear_scheduled_hook( 'bisnl_process_queue_soon' );

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Back In Stock Notifier Lite for WooCommerce
  * Description:       Let customers subscribe to out-of-stock products and variations, then email them in controlled batches when stock returns. Includes AJAX signup, unsubscribe links, delivery log and CSV export.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -19,7 +19,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'BISNL_VERSION', '1.0.0' );
+define( 'BISNL_VERSION', '1.0.1' );
 define( 'BISNL_MIN_WC', '8.0' );
 define( 'BISNL_FILE', __FILE__ );
 define( 'BISNL_PATH', plugin_dir_path( __FILE__ ) );

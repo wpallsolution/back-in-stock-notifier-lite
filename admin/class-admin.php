@@ -90,6 +90,7 @@ class BISNL_Admin {
 		$labels = array(
 			'waiting'      => __( 'Waiting', 'back-in-stock-notifier-lite-for-woocommerce' ),
 			'queued'       => __( 'Queued', 'back-in-stock-notifier-lite-for-woocommerce' ),
+			'sending'      => __( 'Sending', 'back-in-stock-notifier-lite-for-woocommerce' ),
 			'sent'         => __( 'Sent', 'back-in-stock-notifier-lite-for-woocommerce' ),
 			'failed'       => __( 'Failed', 'back-in-stock-notifier-lite-for-woocommerce' ),
 			'unsubscribed' => __( 'Unsubscribed', 'back-in-stock-notifier-lite-for-woocommerce' ),
